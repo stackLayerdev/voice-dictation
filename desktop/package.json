@@ -1,0 +1,85 @@
+{
+  "name": "voice-dictation-desktop",
+  "version": "1.0.0",
+  "description": "Global desktop dictation: tray icon, hotkey toggle, types into any active field, copies to clipboard.",
+  "author": "Voice Dictation",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "sherpa-onnx-node": "^1.9.0"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.voicedictation.app",
+    "productName": "Voice Dictation",
+    "executableName": "voice-dictation",
+    "copyright": "Copyright © 2026 Voice Dictation",
+    "npmRebuild": false,
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "release"
+    },
+    "asarUnpack": [
+      "paste-helper.exe"
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer.js",
+      "model_manager.js",
+      "text_processor.js",
+      "index.html",
+      "settings.html",
+      "tray-icon.js",
+      "appui/out/**/*",
+      "icon.ico",
+      "icon.png",
+      "paste-helper.exe",
+      "node_modules/**"
+    ],
+    "win": {
+      "executableName": "voice-dictation",
+      "icon": "icon.ico",
+      "requestedExecutionLevel": "asInvoker",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Voice Dictation",
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "installerHeaderIcon": "icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    },
+    "portable": {
+      "artifactName": "Voice Dictation Portable 1.0.0.exe"
+    }
+  }
+}
