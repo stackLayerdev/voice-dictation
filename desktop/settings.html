@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voice Dictation Dashboard</title>
+  <style>
+    :root {
+      --bg-dark: #0a0f1d;
+      --card-bg: rgba(18, 26, 47, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --card-glow-blue: rgba(56, 189, 248, 0.25);
+      --card-glow-purple: rgba(168, 85, 247, 0.25);
+      --accent-cyan: #00d2ff;
+      --accent-purple: #9d50bb;
+      --accent-indigo: #6366f1;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: var(--font);
+      background: #080c18 radial-gradient(circle at 50% 10%, #1e1e38 0%, #0a0f1d 75%);
+      color: var(--text-main);
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+    }
+
+    /* Windows 11 Drag Region */
+    .titlebar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 38px;
+      -webkit-app-region: drag;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding-right: 8px;
+      z-index: 100;
+    }
+    .window-controls {
+      display: flex;
+      -webkit-app-region: no-drag;
+      gap: 4px;
+    }
+    .win-btn {
+      width: 32px;
+      height: 26px;
+      border-radius: 4px;
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .win-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+    .win-btn.close:hover { background: #ef4444; color: #fff; }
+
+    /* ================= SIDEBAR ================= */
+    .sidebar {
+      width: 220px;
+      height: 100%;
+      background: rgba(12, 18, 34, 0.82);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px 18px 14px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 6px 20px 6px;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #1e1b4b, #312e81);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.35);
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      color: #ffffff;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+      flex: 1;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      border: 1px solid transparent;
+      outline: none;
+      background: transparent;
+    }
+    .nav-item:hover {
+      color: #f1f5f9;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .nav-item.active {
+      color: #ffffff;
+      font-weight: 600;
+      background: linear-gradient(90deg, rgba(0, 210, 255, 0.82), rgba(157, 80, 187, 0.85));
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 4px 16px rgba(0, 210, 255, 0.3), 0 0 10px rgba(157, 80, 187, 0.25);
+    }
+    .nav-item svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      stroke-width: 2.2;
+    }
+
+    .sidebar-footer {
+      padding: 12px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .engine-status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      color: #4ade80;
+      font-weight: 500;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px #4ade80;
+    }
+    .dictate-quick-btn {
+      width: 100%;
+      padding: 8px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      border: none;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.4);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .dictate-quick-btn:hover { transform: scale(1.02); opacity: 0.95; }
+    .dictate-quick-btn:active { transform: scale(0.98); }
+
+    /* ================= MAIN CONTENT ================= */
+    .main-content {
+      flex: 1;
+      height: 100%;
+      overflow-y: auto;
+      padding: 38px 26px 24px 28px;
+      position: relative;
+    }
+    .main-content::-webkit-scrollbar { width: 6px; }
+    .main-content::-webkit-scrollbar-track { background: transparent; }
+    .main-content::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 3px; }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .tab-pane.active {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .pane-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+    .pane-title {
+      font-size: 23px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge-count {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: rgba(99, 102, 241, 0.18);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      color: #818cf8;
+    }
+
+    /* Common Card Styles */
+    .glass-card {
+      background: rgba(18, 26, 47, 0.65);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    /* ================= TAB 1: OVERVIEW ================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .kpi-card {
+      background: rgba(18, 26, 47, 0.7);
+      border-radius: 14px;
+      padding: 16px 20px;
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      box-shadow: inset 0 0 16px rgba(168, 85, 247, 0.06), 0 8px 24px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .kpi-card:nth-child(1) { border-color: rgba(56, 189, 248, 0.4); box-shadow: inset 0 0 16px rgba(56, 189, 248, 0.08); }
+    .kpi-card:nth-child(2) { border-color: rgba(99, 102, 241, 0.4); box-shadow: inset 0 0 16px rgba(99, 102, 241, 0.08); }
+    .kpi-card:nth-child(3) { border-color: rgba(168, 85, 247, 0.4); box-shadow: inset 0 0 16px rgba(168, 85, 247, 0.08); }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+    }
+    .kpi-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+    .kpi-val {
+      font-size: 30px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.5px;
+    }
+
+    /* Middle Row: Charts */
+    .mid-analytics-row {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 16px;
+    }
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #f1f5f9;
+      margin-bottom: 16px;
+    }
+
+    /* Bar Chart */
+    .bar-chart-container {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      height: 120px;
+      padding: 0 12px 10px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .chart-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .chart-bar {
+      width: 38px;
+      border-radius: 6px 6px 2px 2px;
+      background: linear-gradient(180deg, #00d2ff, #9d50bb);
+      transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 210, 255, 0.3);
+    }
+    .chart-bar:hover {
+      opacity: 0.85;
+      transform: scaleY(1.03);
+    }
+    .col-label {
+      font-size: 11.5px;
+      color: #94a3b8;
+      font-weight: 500;
+      margin-top: 6px;
+    }
+
+    /* Rings Gauges */
+    .rings-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding-top: 6px;
+    }
+    .ring-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .ring-svg-container {
+      position: relative;
+      width: 82px;
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ring-svg {
+      transform: rotate(-90deg);
+      width: 82px;
+      height: 82px;
+    }
+    .ring-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.08);
+      stroke-width: 6.5;
+    }
+    .ring-progress {
+      fill: none;
+      stroke-width: 6.8;
+      stroke-linecap: round;
+      stroke-dasharray: 226;
+      stroke-dashoffset: 40;
+      transition: stroke-dashoffset 0.8s ease;
+    }
+    .ring-val-inside {
+      position: absolute;
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .ring-sub {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .ring-caption {
+      font-size: 12px;
+      font-weight: 500;
+      color: #cbd5e1;
+    }
+
+    /* Recent List on Overview */
+    .recent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .recent-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      transition: background 0.15s ease;
+      cursor: pointer;
+    }
+    .recent-row:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .recent-text {
+      font-size: 13px;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 78%;
+    }
+    .recent-time {
+      font-size: 11.5px;
+      color: #94a3b8;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= TAB 2: SETTINGS ================= */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .section-eyebrow {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+    .form-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #e2e8f0;
+    }
+
+    /* Hotkey Box */
+    .hotkey-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .hotkey-input-box {
+      flex: 1;
+      height: 38px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #38bdf8;
+      font-family: monospace;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hotkey-input-box:hover, .hotkey-input-box.recording {
+      border-color: #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+    }
+    .hotkey-status-text {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #4ade80;
+      text-align: right;
+      margin-top: -3px;
+      margin-bottom: 8px;
+    }
+    .presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .preset-chip {
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .preset-chip:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #38bdf8;
+    }
+
+    /* Select Inputs */
+    .app-select {
+      width: 100%;
+      height: 38px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f1f5f9;
+      font-size: 13px;
+      padding: 0 12px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s ease;
+    }
+    .app-select:focus { border-color: #38bdf8; }
+    .app-select option { background: #0f172a; color: #f1f5f9; }
+
+    /* Test Mic Waveform */
+    .mic-test-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .test-mic-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .test-mic-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .test-wave-bars {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 22px;
+      flex: 1;
+    }
+    .test-wave-bar {
+      width: 2.5px;
+      height: 4px;
+      border-radius: 1px;
+      background: #00d2ff;
+      transition: height 0.08s ease;
+    }
+
+    /* Behavior Switches */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    .switch-row:last-child { border-bottom: none; }
+    .switch-label {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #f1f5f9;
+    }
+    .toggle-switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      cursor: pointer;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.14);
+      transition: 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      border-radius: 50%;
+      background: white;
+      transition: 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    }
+    input:checked + .slider {
+      background: linear-gradient(135deg, #6366f1, #9d50bb);
+      box-shadow: 0 0 10px rgba(157, 80, 187, 0.4);
+    }
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    /* ================= TAB 3: SPOKEN HISTORY ================= */
+    .history-actions-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .search-box {
+      flex: 1;
+      position: relative;
+    }
+    .search-input {
+      width: 100%;
+      height: 38px;
+      border-radius: 8px;
+      background: rgba(18, 26, 47, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 13px;
+      padding: 0 34px 0 12px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    .search-input:focus { border-color: #38bdf8; }
+    .search-icon {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    .hist-btn {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .hist-btn:hover { background: rgba(255, 255, 255, 0.1); }
+    .hist-btn.danger {
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.3);
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .hist-btn.danger:hover {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+
+    .history-cards-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: calc(100vh - 195px);
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .history-cards-scroll::-webkit-scrollbar { width: 5px; }
+    .history-cards-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 3px; }
+
+    .history-card {
+      background: rgba(18, 26, 47, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+    .history-card:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+      transform: translateY(-1px);
+    }
+    .card-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+    .meta-chip {
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.07);
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .card-text {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #f1f5f9;
+      word-break: break-word;
+    }
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .card-action-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .card-action-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+    .card-action-btn.del:hover {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .empty-state {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Window Drag Header & Controls -->
+  <div class="titlebar">
+    <div class="window-controls">
+      <button class="win-btn" id="minBtn" title="Minimize">─</button>
+      <button class="win-btn close" id="closeBtn" title="Close Window">✕</button>
+    </div>
+  </div>
+
+  <!-- Left Sidebar Navigation -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v20M17 5v14M7 5v14M2 10v4M22 10v4"></path>
+        </svg>
+      </div>
+      <div class="brand-title">Voice Dictation</div>
+    </div>
+
+    <nav class="nav-list">
+      <button class="nav-item active" data-tab="tabOverview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span>Overview</span>
+      </button>
+
+      <button class="nav-item" data-tab="tabSettings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Settings</span>
+      </button>
+
+      <button class="nav-item" data-tab="tabHistory">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span>Spoken History</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="engine-status">
+        <span class="status-dot" id="engineDot"></span>
+        <span id="engineLabel">SenseVoice Ready</span>
+      </div>
+      <button class="dictate-quick-btn" id="sidebarDictateBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="23"></line>
+          <line x1="8" y1="23" x2="16" y2="23"></line>
+        </svg>
+        <span>Start Dictating</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main View Area -->
+  <main class="main-content">
+
+    <!-- ================= VIEW 1: OVERVIEW ================= -->
+    <section class="tab-pane active" id="tabOverview">
+      <div class="pane-header">
+        <h1 class="pane-title">Overview</h1>
+      </div>
+
+      <!-- 3 Key Metric Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Transcriptions</div>
+          <div class="kpi-val" id="kpiTranscriptions">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Words Spoken</div>
+          <div class="kpi-val" id="kpiWords">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Time Saved</div>
+          <div class="kpi-val" id="kpiTimeSaved">0.0 hrs</div>
+        </div>
+      </div>
+
+      <!-- Charts & Fluency Row -->
+      <div class="mid-analytics-row">
+        <!-- Daily Dictation Activity & Words -->
+        <div class="glass-card">
+          <div class="card-title">Daily Dictation Activity & Words</div>
+          <div class="bar-chart-container" id="barChartContainer">
+            <div class="chart-col">
+              <div class="chart-bar" style="height: 38px;" title="Mon: 140 words"></div>
+              <span class="col-label">Mon</span>
+            </div>
+            <div class="chart-col">
+              <div class="chart-bar" style="height: 65px;" title="Tue: 260 words"></div>
+              <span class="col-label">Tue</span>
+            </div>
+            <div class="chart-col">
+              <div class="chart-bar" style="height: 98px;" title="Wed: 490 words"></div>
+              <span class="col-label">Wed</span>
+            </div>
+            <div class="chart-col">
+              <div class="chart-bar" style="height: 52px;" title="Thu: 190 words"></div>
+              <span class="col-label">Thu</span>
+            </div>
+            <div class="chart-col">
+              <div class="chart-bar" style="height: 84px;" title="Fri: 380 words"></div>
+              <span class="col-label">Fri</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Speaking Fluency & Accuracy -->
+        <div class="glass-card">
+          <div class="card-title">Speaking Fluency & Accuracy</div>
+          <div class="rings-wrapper">
+            <!-- Accuracy Ring -->
+            <div class="ring-box">
+              <div class="ring-svg-container">
+                <svg class="ring-svg" viewBox="0 0 82 82">
+                  <defs>
+                    <linearGradient id="gradAcc" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#00d2ff" />
+                      <stop offset="100%" stop-color="#6366f1" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="ring-track" cx="41" cy="41" r="36"></circle>
+                  <circle class="ring-progress" stroke="url(#gradAcc)" cx="41" cy="41" r="36" style="stroke-dashoffset: 12;"></circle>
+                </svg>
+                <div class="ring-val-inside" id="ringAccVal">96%</div>
+              </div>
+              <span class="ring-caption">Accuracy</span>
+            </div>
+
+            <!-- Avg Pace Ring -->
+            <div class="ring-box">
+              <div class="ring-svg-container">
+                <svg class="ring-svg" viewBox="0 0 82 82">
+                  <defs>
+                    <linearGradient id="gradPace" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#6366f1" />
+                      <stop offset="100%" stop-color="#9d50bb" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="ring-track" cx="41" cy="41" r="36"></circle>
+                  <circle class="ring-progress" stroke="url(#gradPace)" cx="41" cy="41" r="36" style="stroke-dashoffset: 44;"></circle>
+                </svg>
+                <div class="ring-val-inside">
+                  <span id="ringPaceVal">148</span>
+                  <span class="ring-sub" style="display:block; font-size: 8px; text-align: center; margin-top:-2px;">WPM</span>
+                </div>
+              </div>
+              <span class="ring-caption">Avg Pace</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Dictation Mode Quick Switcher -->
+      <div class="glass-card" style="margin-bottom: 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <div class="card-title" style="margin-bottom:2px;">Active Dictation Mode</div>
+            <div style="font-size:11.5px; color:#94a3b8;">Choose how spoken words, numbers, dots &amp; structure are formatted</div>
+          </div>
+          <div id="overviewModeChips" style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button class="preset-chip mode-chip" data-mode="auto">✨ Smart Auto</button>
+            <button class="preset-chip mode-chip" data-mode="sentence">📝 Sentence</button>
+            <button class="preset-chip mode-chip" data-mode="numbered">1️⃣ 1. 2. List</button>
+            <button class="preset-chip mode-chip" data-mode="heading">🏷️ Heading &amp; Keywords</button>
+            <button class="preset-chip mode-chip" data-mode="math">🔢 Math &amp; Dots</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Transcriptions List -->
+      <div class="glass-card">
+        <div class="card-title">Recent Transcriptions</div>
+        <div class="recent-list" id="overviewRecentList">
+          <div class="empty-state">No transcriptions yet. Press F8 to start dictating!</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 2: SETTINGS ================= -->
+    <section class="tab-pane" id="tabSettings">
+      <div class="pane-header">
+        <h1 class="pane-title">Settings</h1>
+      </div>
+
+      <div class="settings-grid">
+        <!-- Card 1: Input & Recognition -->
+        <div class="glass-card">
+          <div class="section-eyebrow">Input & Recognition</div>
+
+          <div class="form-group">
+            <label class="form-label">Global Hotkey (Click to change)</label>
+            <div class="hotkey-container">
+              <div class="hotkey-input-box" id="hotkeyBox" tabindex="0">F8</div>
+            </div>
+            <div class="hotkey-status-text" id="hotkeyStatusLabel">Active (F8)</div>
+          </div>
+
+          <div class="presets-row">
+            <button class="preset-chip" data-key="Control+Shift+V">Ctrl+Shift+V</button>
+            <button class="preset-chip" data-key="Control+Alt+V">Ctrl+Alt+V</button>
+            <button class="preset-chip" data-key="Control+Shift+Space">Ctrl+Shift+Space</button>
+            <button class="preset-chip" data-key="F8">F8</button>
+            <button class="preset-chip" data-key="F9">F9</button>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Input Microphone</label>
+            <select class="app-select" id="micSelect">
+              <option value="default">Default - System Microphone</option>
+            </select>
+            <div class="mic-test-row">
+              <button class="test-mic-btn" id="testMicBtn">Test Mic</button>
+              <div class="test-wave-bars" id="testBars">
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+                <span class="test-wave-bar"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Recognition Language</label>
+            <select class="app-select" id="langSelect">
+              <option value="en">English</option>
+              <option value="auto">Auto-detect</option>
+              <option value="zh">Chinese (Mandarin)</option>
+              <option value="es">Spanish</option>
+              <option value="fr">French</option>
+              <option value="de">German</option>
+              <option value="ja">Japanese</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Dictation Formatting Mode</label>
+            <select class="app-select" id="modeSelect">
+              <option value="auto">Smart Auto (Punctuation + Math/Dots + Commands)</option>
+              <option value="sentence">Sentence &amp; Paragraph Mode</option>
+              <option value="numbered">Numbered List (1. 2. 3. / one dot, two dot)</option>
+              <option value="heading">Heading &amp; Keywords (# Heading + Bullets)</option>
+              <option value="math">Math &amp; Technical (Numbers, Decimals, Operators)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">Soft-Voice Boost (Low-Volume Sounds)</label>
+            <select class="app-select" id="voiceBoostSelect">
+              <option value="auto">Auto Normalize (Recommended)</option>
+              <option value="high">High Boost (For Quiet / Soft Voice)</option>
+              <option value="off">Off (Raw Microphone Signal)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Card 2: Behavior & Startup -->
+        <div class="glass-card">
+          <div class="section-eyebrow">Behavior & Startup</div>
+
+          <div class="switch-row">
+            <span class="switch-label">Auto-paste into active field</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="swAutoPaste" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <span class="switch-label">Copy transcription to clipboard</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="swCopyClipboard" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <span class="switch-label">Show floating pill above taskbar</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="swShowPill" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <span class="switch-label">Clean whitespace & formatting</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="swCleanText" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <span class="switch-label">Launch minimized on Windows startup</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="swAutoStart" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Card 3: AI Speech Model -->
+        <div class="glass-card" style="grid-column: 1 / -1; margin-top: 4px;">
+          <div class="section-eyebrow">AI Speech Recognition Model</div>
+          
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; gap: 12px;">
+            <div>
+              <div style="font-weight: 600; font-size: 14px; color: #f8fafc; display: flex; align-items: center; gap: 8px;">
+                <span>SenseVoice Small (Int8 ONNX)</span>
+                <span id="modelStatusBadge" style="padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: rgba(255,255,255,0.08); color: #cbd5e1;">Checking...</span>
+              </div>
+              <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;" id="modelStatusSub">
+                Offline on-device speech-to-text engine (~228 MB). Fast, private, and runs locally.
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-shrink: 0;">
+              <button class="test-mic-btn" id="btnDownloadModel" style="background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; padding: 6px 14px; font-size: 12px; font-weight: 600; border-radius: 6px; cursor: pointer;">
+                Download Model
+              </button>
+              <button class="test-mic-btn" id="btnCancelDownload" style="display: none; background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); padding: 6px 14px; font-size: 12px; font-weight: 600; border-radius: 6px; cursor: pointer;">
+                Cancel
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Bar (Visible while downloading) -->
+          <div id="modelProgressContainer" style="display: none; margin-top: 10px; background: rgba(15, 23, 42, 0.6); padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08);">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 6px; font-weight: 500;">
+              <span id="modelProgressText">Downloading model files...</span>
+              <span id="modelProgressPct" style="color: #818cf8; font-weight: 600;">0%</span>
+            </div>
+            <div style="width: 100%; height: 7px; background: rgba(255, 255, 255, 0.08); border-radius: 4px; overflow: hidden;">
+              <div id="modelProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #6366f1, #a855f7); border-radius: 4px; transition: width 0.15s ease;"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 11px; color: #64748b; margin-top: 6px;">
+              <span id="modelProgressDetails">0 MB / 228 MB</span>
+              <span id="modelProgressSpeed">0 KB/s</span>
+            </div>
+          </div>
+
+          <div style="font-size: 11px; color: #64748b; margin-top: 10px;" id="modelLocationText">
+            📁 Location: AppData / models / sensevoice-onnx
+          </div>
+        </div>
+
+        <!-- Card 4: Self-Learning & Custom Dictionary -->
+        <div class="glass-card" style="grid-column: 1 / -1; margin-top: 4px;">
+          <div class="section-eyebrow">Self-Learning Dictionary &amp; Auto-Corrections</div>
+          <div style="font-size: 12px; color: #94a3b8; margin-bottom: 12px;">
+            Add custom word/phrase replacements or edit any transcript in History — the app automatically learns your corrections for future dictations.
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+            <input type="text" id="dictFromInput" class="app-select" placeholder="Heard as (e.g. dot P file)" style="flex:1; min-width:160px;">
+            <input type="text" id="dictToInput" class="app-select" placeholder="Replace with (e.g. .pdf)" style="flex:1; min-width:160px;">
+            <button id="btnAddDictRule" class="test-mic-btn" style="background: rgba(99,102,241,0.2); border-color: rgba(99,102,241,0.45); color: #e0e7ff; padding:8px 16px;">+ Add Rule</button>
+          </div>
+          <div id="dictRulesList" style="display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 3: SPOKEN HISTORY ================= -->
+    <section class="tab-pane" id="tabHistory">
+      <div class="pane-header">
+        <div class="pane-title">
+          <span>Spoken History</span>
+          <span class="badge-count" id="historyBadgeCount">0 spoken</span>
+        </div>
+      </div>
+
+      <div class="history-actions-bar">
+        <div class="search-box">
+          <input type="text" class="search-input" id="historySearchInput" placeholder="Search transcripts...">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </div>
+
+        <button class="hist-btn" id="btnImportJson">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Import JSON</span>
+        </button>
+
+        <button class="hist-btn" id="btnExportJson">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>Export JSON</span>
+        </button>
+
+        <button class="hist-btn danger" id="btnClearHistory">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          <span>Clear All</span>
+        </button>
+      </div>
+
+      <div class="history-cards-scroll" id="historyCardsContainer">
+        <div class="empty-state">No spoken items found.</div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Defensive IPC bridge
+    const vd = window.voiceDict || {
+      getSettings: () => ({ hotkey: 'F8', autoStart: true, showPill: true, autoPaste: true, copyClipboard: true }),
+      setSettings: () => Promise.resolve(),
+      getHistory: () => [],
+      onHistory: () => () => {},
+      clearHistory: () => {},
+      deleteHistoryItem: () => {},
+      exportHistory: () => {},
+      importHistory: () => Promise.resolve([]),
+      copyText: () => {},
+      toggle: () => {},
+      getHotkeyStatus: () => ({ activeHotkey: 'F8' }),
+      onHotkeyStatus: () => () => {},
+      getAppStatus: () => ({ recognizerReady: true }),
+      onAppStatus: () => () => {},
+    };
+
+    let allHistory = [];
+    let currentSettings = {};
+
+    // Tab Navigation
+    const navItems = document.querySelectorAll('.nav-item');
+    const tabPanes = document.querySelectorAll('.tab-pane');
+
+    navItems.forEach(btn => {
+      btn.addEventListener('click', () => {
+        navItems.forEach(b => b.classList.remove('active'));
+        tabPanes.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const targetId = btn.dataset.tab;
+        const targetPane = document.getElementById(targetId);
+        if (targetPane) targetPane.classList.add('active');
+      });
+    });
+
+    // Window controls
+    document.getElementById('closeBtn').addEventListener('click', () => {
+      window.close();
+    });
+    document.getElementById('minBtn').addEventListener('click', () => {
+      // Electron minimize
+      try { window.blur(); } catch (e) {}
+    });
+
+    document.getElementById('sidebarDictateBtn').addEventListener('click', () => {
+      try { vd.toggle(); } catch (e) {}
+    });
+
+    // Initialize Settings
+    function initSettings() {
+      try {
+        currentSettings = vd.getSettings() || {};
+      } catch (e) { currentSettings = {}; }
+
+      document.getElementById('swAutoPaste').checked = currentSettings.autoPaste !== false;
+      document.getElementById('swCopyClipboard').checked = currentSettings.autoCopy !== false;
+      document.getElementById('swShowPill').checked = currentSettings.showPill !== false;
+      document.getElementById('swCleanText').checked = currentSettings.smartFormat !== false;
+      document.getElementById('swAutoStart').checked = currentSettings.autoStart !== false;
+
+      if (currentSettings.hotkey) {
+        document.getElementById('hotkeyBox').textContent = currentSettings.hotkey;
+      }
+      if (currentSettings.language) {
+        document.getElementById('langSelect').value = currentSettings.language;
+      }
+      const modeVal = currentSettings.dictationMode || 'auto';
+      const modeSel = document.getElementById('modeSelect');
+      if (modeSel) modeSel.value = modeVal;
+      syncModeChips(modeVal);
+
+      const boostSel = document.getElementById('voiceBoostSelect');
+      if (boostSel) boostSel.value = currentSettings.voiceBoost || 'auto';
+
+      renderDictionaryRules();
+
+      // Populate Audio Devices
+      if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+        navigator.mediaDevices.enumerateDevices().then(devices => {
+          const micSelect = document.getElementById('micSelect');
+          const audioInputs = devices.filter(d => d.kind === 'audioinput');
+          if (audioInputs.length > 0) {
+            micSelect.innerHTML = '';
+            audioInputs.forEach((d, idx) => {
+              const opt = document.createElement('option');
+              opt.value = d.deviceId || 'default';
+              opt.textContent = d.label || `Microphone ${idx + 1}`;
+              if (d.deviceId === currentSettings.deviceId) opt.selected = true;
+              micSelect.appendChild(opt);
+            });
+          }
+        }).catch(() => {});
+      }
+    }
+
+    // Bind settings toggles
+    function saveSettingPatch(patch) {
+      currentSettings = { ...currentSettings, ...patch };
+      try { vd.setSettings(patch); } catch (e) {}
+    }
+
+    document.getElementById('swAutoPaste').addEventListener('change', (e) => saveSettingPatch({ autoPaste: e.target.checked }));
+    document.getElementById('swCopyClipboard').addEventListener('change', (e) => saveSettingPatch({ autoCopy: e.target.checked }));
+    document.getElementById('swShowPill').addEventListener('change', (e) => saveSettingPatch({ showPill: e.target.checked }));
+    document.getElementById('swCleanText').addEventListener('change', (e) => saveSettingPatch({ smartFormat: e.target.checked }));
+    document.getElementById('swAutoStart').addEventListener('change', (e) => saveSettingPatch({ autoStart: e.target.checked }));
+
+    document.getElementById('langSelect').addEventListener('change', (e) => {
+      saveSettingPatch({ language: e.target.value });
+    });
+    document.getElementById('modeSelect').addEventListener('change', (e) => {
+      syncModeChips(e.target.value);
+      saveSettingPatch({ dictationMode: e.target.value });
+    });
+    document.getElementById('voiceBoostSelect').addEventListener('change', (e) => {
+      saveSettingPatch({ voiceBoost: e.target.value });
+    });
+    document.getElementById('micSelect').addEventListener('change', (e) => {
+      saveSettingPatch({ deviceId: e.target.value });
+    });
+
+    function syncModeChips(mode) {
+      document.querySelectorAll('.mode-chip').forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.style.background = active ? 'rgba(99, 102, 241, 0.35)' : '';
+        btn.style.borderColor = active ? 'rgba(129, 140, 248, 0.75)' : '';
+        btn.style.color = active ? '#ffffff' : '';
+      });
+    }
+
+    document.querySelectorAll('.mode-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.mode;
+        syncModeChips(m);
+        const modeSel = document.getElementById('modeSelect');
+        if (modeSel) modeSel.value = m;
+        saveSettingPatch({ dictationMode: m });
+      });
+    });
+
+    function renderDictionaryRules() {
+      const container = document.getElementById('dictRulesList');
+      if (!container) return;
+      const rules = Array.isArray(currentSettings.customDictionary) ? currentSettings.customDictionary : [];
+      if (rules.length === 0) {
+        container.innerHTML = '<div style="font-size:12px; color:#64748b; padding:6px 2px;">No custom or learned rules yet.</div>';
+        return;
+      }
+      container.innerHTML = '';
+      rules.forEach((rule, idx) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border-radius:6px; background:rgba(15,23,42,0.55); border:1px solid rgba(255,255,255,0.07); font-size:12px;';
+        row.innerHTML = `
+          <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+            <span style="color:#f87171; text-decoration:line-through; opacity:0.85;">${escapeHtml(rule.from)}</span>
+            <span style="color:#64748b;">→</span>
+            <span style="color:#4ade80; font-weight:600;">${escapeHtml(rule.to)}</span>
+            ${rule.learned ? '<span style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(99,102,241,0.2); color:#a5b4fc;">Learned</span>' : ''}
+          </div>
+          <button class="card-action-btn del" data-idx="${idx}" style="padding:3px 8px; font-size:11px;">Remove</button>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          const next = rules.filter((_, i) => i !== idx);
+          saveSettingPatch({ customDictionary: next });
+          renderDictionaryRules();
+        });
+        container.appendChild(row);
+      });
+    }
+
+    document.getElementById('btnAddDictRule').addEventListener('click', () => {
+      const fromEl = document.getElementById('dictFromInput');
+      const toEl = document.getElementById('dictToInput');
+      const from = (fromEl.value || '').trim();
+      const to = (toEl.value || '').trim();
+      if (!from || !to) return;
+      const rules = Array.isArray(currentSettings.customDictionary) ? [...currentSettings.customDictionary] : [];
+      rules.unshift({ from, to, learned: false, enabled: true });
+      saveSettingPatch({ customDictionary: rules });
+      fromEl.value = '';
+      toEl.value = '';
+      renderDictionaryRules();
+    });
+
+    if (typeof vd.onSettingsUpdate === 'function') {
+      vd.onSettingsUpdate((nextSettings) => {
+        if (!nextSettings) return;
+        currentSettings = nextSettings;
+        const m = currentSettings.dictationMode || 'auto';
+        const modeSel = document.getElementById('modeSelect');
+        if (modeSel) modeSel.value = m;
+        syncModeChips(m);
+        renderDictionaryRules();
+      });
+    }
+
+    // Preset hotkey chips
+    document.querySelectorAll('.preset-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.key;
+        document.getElementById('hotkeyBox').textContent = k;
+        document.getElementById('hotkeyStatusLabel').textContent = `Active (${k})`;
+        saveSettingPatch({ hotkey: k });
+      });
+    });
+
+    // Hotkey recorder box
+    const hotkeyBox = document.getElementById('hotkeyBox');
+    let isRecording = false;
+    hotkeyBox.addEventListener('click', () => {
+      isRecording = true;
+      hotkeyBox.classList.add('recording');
+      hotkeyBox.textContent = 'Press any key...';
+    });
+    window.addEventListener('keydown', (e) => {
+      if (!isRecording) return;
+      e.preventDefault();
+      if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+      const parts = [];
+      if (e.ctrlKey) parts.push('Control');
+      if (e.altKey) parts.push('Alt');
+      if (e.shiftKey) parts.push('Shift');
+      const keyName = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+      parts.push(keyName);
+      const combo = parts.join('+');
+      hotkeyBox.textContent = combo;
+      hotkeyBox.classList.remove('recording');
+      isRecording = false;
+      document.getElementById('hotkeyStatusLabel').textContent = `Active (${combo})`;
+      saveSettingPatch({ hotkey: combo });
+    });
+
+    // Mic Test Visualizer
+    const testMicBtn = document.getElementById('testMicBtn');
+    const testBars = Array.from(document.querySelectorAll('.test-wave-bar'));
+    let testAudioContext = null;
+    let testAnalyser = null;
+    let testRaf = null;
+
+    testMicBtn.addEventListener('click', async () => {
+      if (testAudioContext) {
+        testAudioContext.close();
+        testAudioContext = null;
+        if (testRaf) cancelAnimationFrame(testRaf);
+        testBars.forEach(b => b.style.height = '4px');
+        testMicBtn.textContent = 'Test Mic';
+        return;
+      }
+      testMicBtn.textContent = 'Stop Test';
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        testAudioContext = new AudioContext();
+        const src = testAudioContext.createMediaStreamSource(stream);
+        testAnalyser = testAudioContext.createAnalyser();
+        testAnalyser.fftSize = 64;
+        src.connect(testAnalyser);
+        const data = new Uint8Array(testAnalyser.frequencyBinCount);
+
+        function updateTestWave() {
+          if (!testAudioContext) return;
+          testAnalyser.getByteFrequencyData(data);
+          testBars.forEach((bar, i) => {
+            const val = data[i] || 0;
+            const h = Math.max(4, Math.min(22, Math.round(4 + (val / 255) * 18)));
+            bar.style.height = h + 'px';
+          });
+          testRaf = requestAnimationFrame(updateTestWave);
+        }
+        updateTestWave();
+      } catch (err) {
+        testMicBtn.textContent = 'Mic Error';
+      }
+    });
+
+    // History and Metrics Renderer
+    function updateMetrics(list) {
+      const total = list.length;
+      let words = 0;
+      let totalSeconds = 0;
+
+      list.forEach(item => {
+        words += (item.words || (item.text ? item.text.split(/\s+/).length : 0));
+        if (item.duration) {
+          const s = parseFloat(item.duration);
+          if (!isNaN(s)) totalSeconds += s;
+        }
+      });
+
+      // Format counts
+      document.getElementById('kpiTranscriptions').textContent = total.toLocaleString();
+      document.getElementById('kpiWords').textContent = words.toLocaleString();
+
+      // Time Saved: speaking at 150 WPM vs typing at 40 WPM saves ~1.1 minutes per 100 words
+      const typingTimeMin = words / 40;
+      const speakingTimeMin = words / 150;
+      const savedHours = Math.max(0, (typingTimeMin - speakingTimeMin) / 60);
+      document.getElementById('kpiTimeSaved').textContent = savedHours.toFixed(1) + ' hrs';
+
+      // Badge count
+      document.getElementById('historyBadgeCount').textContent = `${total.toLocaleString()} spoken`;
+
+      // Update Recent List on Overview
+      const recentContainer = document.getElementById('overviewRecentList');
+      if (list.length === 0) {
+        recentContainer.innerHTML = '<div class="empty-state">No transcriptions yet. Press F8 to start dictating!</div>';
+      } else {
+        recentContainer.innerHTML = '';
+        list.slice(0, 5).forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'recent-row';
+          row.title = 'Click to copy text';
+          row.innerHTML = `
+            <span class="recent-text">${escapeHtml(item.text)}</span>
+            <span class="recent-time">[${item.timeFormatted || 'Recent'}]</span>
+          `;
+          row.addEventListener('click', () => {
+            vd.copyText(item.text);
+            const timeSpan = row.querySelector('.recent-time');
+            const old = timeSpan.textContent;
+            timeSpan.textContent = 'Copied!';
+            timeSpan.style.color = '#4ade80';
+            setTimeout(() => { timeSpan.textContent = old; timeSpan.style.color = ''; }, 1200);
+          });
+          recentContainer.appendChild(row);
+        });
+      }
+    }
+
+    function renderHistoryCards(list) {
+      const container = document.getElementById('historyCardsContainer');
+      const query = (document.getElementById('historySearchInput').value || '').toLowerCase().trim();
+
+      const filtered = query
+        ? list.filter(item => (item.text && item.text.toLowerCase().includes(query)))
+        : list;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">${query ? 'No matching transcripts found.' : 'No spoken items recorded yet.'}</div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      filtered.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'history-card';
+        card.innerHTML = `
+          <div class="card-left">
+            <div class="card-meta">
+              <span>${item.dateFormatted ? `${item.dateFormatted}, ` : ''}${item.timeFormatted || 'Just now'}</span>
+              <span class="meta-chip">${item.words || 0} words</span>
+              <span class="meta-chip">• ${item.duration || '0s'}</span>
+              ${item.mode && item.mode !== 'auto' ? `<span class="meta-chip" style="color:#a5b4fc;">${escapeHtml(item.mode)}</span>` : ''}
+            </div>
+            <div class="card-text" style="white-space:pre-wrap;">${escapeHtml(item.text)}</div>
+          </div>
+          <div class="card-actions">
+            <button class="card-action-btn edit-learn-btn">
+              <span>✏️ Edit &amp; Learn</span>
+            </button>
+            <button class="card-action-btn copy-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Copy Text</span>
+            </button>
+            <button class="card-action-btn del">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              <span>Delete</span>
+            </button>
+          </div>
+        `;
+
+        const editBtn = card.querySelector('.edit-learn-btn');
+        editBtn.addEventListener('click', () => {
+          const textEl = card.querySelector('.card-text');
+          if (card.querySelector('.inline-edit-box')) return;
+          const area = document.createElement('textarea');
+          area.className = 'inline-edit-box';
+          area.value = item.text;
+          area.style.cssText = 'width:100%; min-height:72px; background:rgba(15,23,42,0.85); color:#f8fafc; border:1px solid rgba(99,102,241,0.5); border-radius:6px; padding:8px; font-size:13px; font-family:inherit; resize:vertical; margin-top:4px;';
+          const saveRow = document.createElement('div');
+          saveRow.style.cssText = 'display:flex; gap:8px; margin-top:6px;';
+          saveRow.innerHTML = `
+            <button class="card-action-btn save-edit-btn" style="color:#4ade80; border-color:rgba(74,222,128,0.4);">✓ Save &amp; Learn</button>
+            <button class="card-action-btn cancel-edit-btn">Cancel</button>
+          `;
+          textEl.style.display = 'none';
+          textEl.parentNode.appendChild(area);
+          textEl.parentNode.appendChild(saveRow);
+          area.focus();
+
+          saveRow.querySelector('.cancel-edit-btn').addEventListener('click', () => {
+            area.remove();
+            saveRow.remove();
+            textEl.style.display = '';
+          });
+          saveRow.querySelector('.save-edit-btn').addEventListener('click', async () => {
+            const newText = area.value.trim();
+            if (!newText || typeof vd.updateHistoryItem !== 'function') return;
+            const res = await vd.updateHistoryItem({ id: item.id, newText, learn: true });
+            if (res && res.updated) {
+              item.text = newText;
+              textEl.textContent = newText;
+              area.remove();
+              saveRow.remove();
+              textEl.style.display = '';
+              if (res.learnedRule) {
+                editBtn.innerHTML = `<span>✓ Learned "${escapeHtml(res.learnedRule.to)}"</span>`;
+                editBtn.style.color = '#4ade80';
+              }
+            }
+          });
+        });
+
+        const copyBtn = card.querySelector('.copy-btn');
+        copyBtn.addEventListener('click', () => {
+          vd.copyText(item.text);
+          copyBtn.innerHTML = '<span>✓ Copied!</span>';
+          copyBtn.style.color = '#4ade80';
+          setTimeout(() => {
+            copyBtn.innerHTML = `
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Copy Text</span>
+            `;
+            copyBtn.style.color = '';
+          }, 1200);
+        });
+
+        const delBtn = card.querySelector('.card-action-btn.del');
+        delBtn.addEventListener('click', () => {
+          if (confirm('Delete this transcription record?')) {
+            allHistory = allHistory.filter(h => h.id !== item.id);
+            if (typeof vd.deleteHistoryItem === 'function') {
+              vd.deleteHistoryItem(item.id);
+            }
+            updateMetrics(allHistory);
+            renderHistoryCards(allHistory);
+          }
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Search filter input listener
+    document.getElementById('historySearchInput').addEventListener('input', () => {
+      renderHistoryCards(allHistory);
+    });
+
+    // History Actions
+    document.getElementById('btnClearHistory').addEventListener('click', () => {
+      if (confirm('Clear entire spoken history? This cannot be undone.')) {
+        allHistory = [];
+        try { vd.clearHistory(); } catch (e) {}
+        updateMetrics(allHistory);
+        renderHistoryCards(allHistory);
+      }
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      if (typeof vd.exportHistory === 'function') {
+        vd.exportHistory();
+      } else if (typeof vd.openHistoryFile === 'function') {
+        vd.openHistoryFile();
+      }
+    });
+
+    document.getElementById('btnImportJson').addEventListener('click', async () => {
+      if (typeof vd.importHistory === 'function') {
+        const loaded = await vd.importHistory();
+        if (Array.isArray(loaded)) {
+          allHistory = loaded;
+          updateMetrics(allHistory);
+          renderHistoryCards(allHistory);
+        }
+      }
+    });
+
+    // Real-time synchronization
+    try {
+      allHistory = vd.getHistory() || [];
+      updateMetrics(allHistory);
+      renderHistoryCards(allHistory);
+
+      vd.onHistory((updated) => {
+        allHistory = Array.isArray(updated) ? updated : [];
+        updateMetrics(allHistory);
+        renderHistoryCards(allHistory);
+      });
+
+      vd.onAppStatus((st) => {
+        const dot = document.getElementById('engineDot');
+        const label = document.getElementById('engineLabel');
+        if (st && st.recognizerReady) {
+          dot.style.background = '#4ade80';
+          dot.style.boxShadow = '0 0 8px #4ade80';
+          label.textContent = 'SenseVoice Ready';
+        } else {
+          dot.style.background = '#f59e0b';
+          dot.style.boxShadow = '0 0 8px #f59e0b';
+          label.textContent = 'Initializing Engine...';
+        }
+      });
+    } catch (e) {
+      console.warn('[Dashboard] Sync exception:', e);
+    }
+
+    // Model Manager Integration
+    const modelBadge = document.getElementById('modelStatusBadge');
+    const modelSub = document.getElementById('modelStatusSub');
+    const modelLoc = document.getElementById('modelLocationText');
+    const btnDownload = document.getElementById('btnDownloadModel');
+    const btnCancel = document.getElementById('btnCancelDownload');
+    const progressContainer = document.getElementById('modelProgressContainer');
+    const progressText = document.getElementById('modelProgressText');
+    const progressPct = document.getElementById('modelProgressPct');
+    const progressBar = document.getElementById('modelProgressBar');
+    const progressDetails = document.getElementById('modelProgressDetails');
+    const progressSpeed = document.getElementById('modelProgressSpeed');
+
+    async function refreshModelStatus() {
+      try {
+        if (!modelBadge || typeof vd.getModelStatus !== 'function') return;
+        const st = await vd.getModelStatus();
+        if (st && st.ready) {
+          modelBadge.textContent = 'Installed & Ready';
+          modelBadge.style.background = 'rgba(34, 197, 94, 0.15)';
+          modelBadge.style.color = '#4ade80';
+          modelSub.textContent = `SenseVoice Small is ready (${st.sizeMB} MB). Fast on-device transcription enabled.`;
+          btnDownload.textContent = 'Verify / Update Model';
+          btnDownload.style.background = 'rgba(255,255,255,0.08)';
+          btnCancel.style.display = 'none';
+          progressContainer.style.display = 'none';
+          if (st.location && modelLoc) {
+            modelLoc.textContent = `📁 Location: ${st.location}`;
+          }
+        } else {
+          modelBadge.textContent = 'Not Downloaded';
+          modelBadge.style.background = 'rgba(245, 158, 11, 0.15)';
+          modelBadge.style.color = '#fbbf24';
+          modelSub.textContent = 'Model files are not downloaded yet. Download to enable speech recognition.';
+          btnDownload.textContent = 'Download Model (228 MB)';
+          btnDownload.style.background = 'linear-gradient(135deg, #6366f1, #8b5cf6)';
+          btnCancel.style.display = 'none';
+          progressContainer.style.display = 'none';
+        }
+      } catch (e) {
+        console.warn('Failed to get model status:', e);
+      }
+    }
+
+    if (btnDownload) {
+      btnDownload.addEventListener('click', () => {
+        if (typeof vd.startModelDownload === 'function') {
+          progressContainer.style.display = 'block';
+          btnDownload.style.display = 'none';
+          btnCancel.style.display = 'inline-flex';
+          progressPct.textContent = '0%';
+          progressBar.style.width = '0%';
+          progressText.textContent = 'Connecting to download mirror...';
+          vd.startModelDownload();
+        }
+      });
+    }
+
+    if (btnCancel) {
+      btnCancel.addEventListener('click', () => {
+        if (typeof vd.cancelModelDownload === 'function') {
+          vd.cancelModelDownload();
+          progressContainer.style.display = 'none';
+          btnCancel.style.display = 'none';
+          btnDownload.style.display = 'inline-flex';
+          refreshModelStatus();
+        }
+      });
+    }
+
+    if (typeof vd.onModelProgress === 'function') {
+      vd.onModelProgress((prog) => {
+        if (!prog || !progressContainer) return;
+        progressContainer.style.display = 'block';
+        btnDownload.style.display = 'none';
+        btnCancel.style.display = 'inline-flex';
+
+        if (prog.status === 'downloading') {
+          progressText.textContent = `Downloading ${prog.currentFile || 'model'} (${prog.fileIndex || 1}/${prog.totalFiles || 2})...`;
+          progressPct.textContent = `${prog.percent || 0}%`;
+          progressBar.style.width = `${prog.percent || 0}%`;
+          progressDetails.textContent = `${prog.downloadedMB || 0} MB / ${prog.totalMB || 228} MB`;
+          progressSpeed.textContent = prog.speed || '';
+        } else if (prog.status === 'completed') {
+          progressText.textContent = 'Download complete! Model ready.';
+          progressPct.textContent = '100%';
+          progressBar.style.width = '100%';
+          btnCancel.style.display = 'none';
+          btnDownload.style.display = 'inline-flex';
+          setTimeout(refreshModelStatus, 800);
+        } else if (prog.status === 'cancelled') {
+          progressText.textContent = 'Download cancelled.';
+          btnCancel.style.display = 'none';
+          btnDownload.style.display = 'inline-flex';
+          setTimeout(refreshModelStatus, 1500);
+        } else if (prog.status === 'error') {
+          progressText.textContent = `Error: ${prog.error || 'Download failed'}`;
+          btnCancel.style.display = 'none';
+          btnDownload.style.display = 'inline-flex';
+          setTimeout(refreshModelStatus, 3000);
+        }
+      });
+    }
+
+    refreshModelStatus();
+
+    initSettings();
+  </script>
+</body>
+</html>

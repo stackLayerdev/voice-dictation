@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speech Capsule Component</title>
+    <style>
+        :root {
+            --spring-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --smooth-ease: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: #f4f6f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Single Clean White Pill Component (156px x 66px, radius 22px) */
+        .speech-pill {
+            position: relative;
+            width: 156px;
+            height: 66px;
+            border-radius: 22px;
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.06);
+            box-shadow:
+                0 10px 28px rgba(15, 23, 42, 0.08),
+                0 2px 6px rgba(15, 23, 42, 0.04);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            outline: none;
+            transition:
+                transform 0.32s var(--spring-ease),
+                box-shadow 0.32s ease;
+        }
+
+        .speech-pill:hover {
+            transform: scale(1.03);
+            box-shadow:
+                0 14px 32px rgba(15, 23, 42, 0.11),
+                0 3px 8px rgba(15, 23, 42, 0.05);
+        }
+
+        .speech-pill:active {
+            transform: scale(0.97);
+        }
+
+        .speech-pill:focus-visible {
+            box-shadow:
+                0 0 0 3px rgba(56, 189, 248, 0.45),
+                0 10px 28px rgba(15, 23, 42, 0.08);
+        }
+
+        /* Morphing State Layers */
+        .state-layer {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transform: scale(0.8);
+            transition:
+                opacity 0.28s var(--smooth-ease),
+                transform 0.38s var(--spring-ease);
+            pointer-events: none;
+        }
+
+        .speech-pill[data-state="idle"] .layer-idle,
+        .speech-pill[data-state="dictating"] .layer-dictating,
+        .speech-pill[data-state="transcribing"] .layer-transcribing {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* 1. IDLE: 2x5 Subtle Dot Matrix */
+        .dots-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 5px);
+            grid-template-rows: repeat(2, 5px);
+            gap: 7px 10px;
+        }
+
+        .idle-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 9999px;
+            background-color: #94a3b8;
+            animation: dotBreathe 2.6s ease-in-out infinite;
+        }
+
+        .idle-dot:nth-child(1)  { animation-delay: 0.00s; }
+        .idle-dot:nth-child(2)  { animation-delay: 0.12s; }
+        .idle-dot:nth-child(3)  { animation-delay: 0.24s; }
+        .idle-dot:nth-child(4)  { animation-delay: 0.36s; }
+        .idle-dot:nth-child(5)  { animation-delay: 0.48s; }
+        .idle-dot:nth-child(6)  { animation-delay: 0.14s; }
+        .idle-dot:nth-child(7)  { animation-delay: 0.26s; }
+        .idle-dot:nth-child(8)  { animation-delay: 0.38s; }
+        .idle-dot:nth-child(9)  { animation-delay: 0.50s; }
+        .idle-dot:nth-child(10) { animation-delay: 0.62s; }
+
+        /* 2. DICTATING: 15-Bar Cyan-to-Purple Vertical Audio Wave */
+        .waveform-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 36px;
+        }
+
+        .wave-bar {
+            width: 3px;
+            height: 7px;
+            border-radius: 9999px;
+            transition: height 0.08s ease-out;
+            will-change: height;
+        }
+
+        .wave-bar:nth-child(1)  { background: #00d2ff; }
+        .wave-bar:nth-child(2)  { background: #0cc9fa; }
+        .wave-bar:nth-child(3)  { background: #18bff5; }
+        .wave-bar:nth-child(4)  { background: #24b6f0; }
+        .wave-bar:nth-child(5)  { background: #30adeb; }
+        .wave-bar:nth-child(6)  { background: #3da3e6; }
+        .wave-bar:nth-child(7)  { background: #499ae1; }
+        .wave-bar:nth-child(8)  { background: #5591dd; }
+        .wave-bar:nth-child(9)  { background: #6187d8; }
+        .wave-bar:nth-child(10) { background: #6d7ed3; }
+        .wave-bar:nth-child(11) { background: #7975ce; }
+        .wave-bar:nth-child(12) { background: #856bc9; }
+        .wave-bar:nth-child(13) { background: #9162c4; }
+        .wave-bar:nth-child(14) { background: #9759bf; }
+        .wave-bar:nth-child(15) { background: #9d50bb; }
+
+        /* 3. TRANSCRIBING: Cyan-to-Purple Pill-Track Orbit */
+        .pill-track-svg {
+            width: 112px;
+            height: 30px;
+            overflow: visible;
+        }
+
+        .pill-track-base {
+            fill: none;
+            stroke: #e2e8f0;
+            stroke-width: 3;
+        }
+
+        .pill-track-orbit {
+            fill: none;
+            stroke: url(#transcribeGrad);
+            stroke-width: 3.4;
+            stroke-linecap: round;
+            stroke-dasharray: 64 184;
+            animation: pillOrbitLoop 1.5s cubic-bezier(0.45, 0.15, 0.55, 0.85) infinite;
+        }
+
+        @keyframes dotBreathe {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 0.65;
+            }
+            50% {
+                transform: scale(1.25);
+                opacity: 1;
+            }
+        }
+
+        @keyframes pillOrbitLoop {
+            0% { stroke-dashoffset: 248; }
+            100% { stroke-dashoffset: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <button id="speechPill" type="button" class="speech-pill" data-state="dictating" aria-label="Speech state widget. Click or press Spacebar to switch states.">
+        <!-- State 1: Idle (2x5 Dot Matrix) -->
+        <div class="state-layer layer-idle" aria-hidden="true">
+            <div class="dots-grid">
+                <span class="idle-dot"></span>
+                <span class="idle-dot"></span>
+                <span class="idle-dot"></span>
+                <span class="idle-dot"></span>
+                <span class="idle-dot"></span>
+                <span class="idle-dot"></span>
+                <span class="idle-dot"></span>
+                <span class="idle-dot"></span>
+                <span class="idle-dot"></span>
+                <span class="idle-dot"></span>
+            </div>
+        </div>
+
+        <!-- State 2: Dictating (15-Bar Audio Waveform) -->
+        <div class="state-layer layer-dictating" aria-hidden="true">
+            <div class="waveform-container">
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+            </div>
+        </div>
+
+        <!-- State 3: Transcribing (Pill-Track Orbit) -->
+        <div class="state-layer layer-transcribing" aria-hidden="true">
+            <svg class="pill-track-svg" viewBox="0 0 112 30">
+                <defs>
+                    <linearGradient id="transcribeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#00d2ff" />
+                        <stop offset="50%" stop-color="#6366f1" />
+                        <stop offset="100%" stop-color="#9d50bb" />
+                    </linearGradient>
+                </defs>
+                <rect class="pill-track-base" x="2" y="2" width="108" height="26" rx="13" ry="13" />
+                <rect class="pill-track-orbit" x="2" y="2" width="108" height="26" rx="13" ry="13" />
+            </svg>
+        </div>
+    </button>
+
+    <script>
+        const pill = document.getElementById('speechPill');
+        const waveBars = Array.from(document.querySelectorAll('.wave-bar'));
+        const states = ['idle', 'dictating', 'transcribing'];
+        let currentState = 'dictating';
+        let waveRaf = null;
+
+        const weights = [0.30, 0.44, 0.60, 0.78, 0.90, 0.98, 1.0, 0.96, 1.0, 0.94, 0.85, 0.70, 0.54, 0.40, 0.28];
+        const phases  = [0.0,  0.6,  1.2,  1.8,  2.4,  0.3,  0.9, 1.5,  2.1, 2.7,  0.5,  1.1,  1.7,  2.3,  2.9];
+
+        function animateWave(now) {
+            if (currentState !== 'dictating') return;
+            const t = now * 0.0075;
+            const cadence = Math.max(0.22, Math.sin(t * 0.92) * 0.44 + Math.sin(t * 2.05) * 0.34 + 0.44);
+
+            waveBars.forEach((bar, i) => {
+                const primary = Math.sin(t * 3.6 + phases[i]) * 0.5 + 0.5;
+                const detail = Math.cos(t * 5.5 - i * 0.85) * 0.25 + 0.25;
+                const amp = (primary * 0.68 + detail * 0.32) * cadence * weights[i];
+                bar.style.height = Math.max(6, Math.min(34, Math.round(6 + amp * 28))) + 'px';
+            });
+
+            waveRaf = requestAnimationFrame(animateWave);
+        }
+
+        function setState(nextState) {
+            currentState = nextState;
+            pill.setAttribute('data-state', nextState);
+
+            if (nextState === 'dictating') {
+                if (waveRaf) cancelAnimationFrame(waveRaf);
+                waveRaf = requestAnimationFrame(animateWave);
+            } else {
+                if (waveRaf) {
+                    cancelAnimationFrame(waveRaf);
+                    waveRaf = null;
+                }
+                waveBars.forEach((bar) => (bar.style.height = '7px'));
+            }
+        }
+
+        function cycleState() {
+            const nextIdx = (states.indexOf(currentState) + 1) % states.length;
+            setState(states[nextIdx]);
+        }
+
+        pill.addEventListener('click', cycleState);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && document.activeElement !== pill) {
+                e.preventDefault();
+                cycleState();
+            }
+        });
+
+        // Start in Dictating wave state
+        setState('dictating');
+    </script>
+</body>
+</html>
