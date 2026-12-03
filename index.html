@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voice Dictation Widget</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pill-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px 0 4px;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5), 0 0 10px rgba(99, 102, 241, 0.2);
+      cursor: grab;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pill-container:active { cursor: grabbing; }
+    .pill-container.listening {
+      border-color: rgba(56, 189, 248, 0.85);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 16px rgba(56, 189, 248, 0.45);
+    }
+    .pill-container.processing {
+      border-color: rgba(244, 114, 182, 0.85);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 16px rgba(244, 114, 182, 0.45);
+    }
+    .pill-container.done {
+      border-color: rgba(34, 197, 94, 0.85);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 16px rgba(34, 197, 94, 0.45);
+    }
+
+    .mic-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      box-shadow: 0 2px 7px rgba(79, 70, 229, 0.45);
+      transition: transform 0.15s ease, background 0.15s ease;
+      flex-shrink: 0;
+    }
+    .mic-btn:hover {
+      transform: scale(1.06);
+      background: linear-gradient(135deg, #4338ca, #4f46e5);
+    }
+    .mic-btn:active { transform: scale(0.94); }
+    .pill-container.listening .mic-btn {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.7);
+      animation: pulse-mic 1.3s infinite;
+    }
+    @keyframes pulse-mic {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    .info-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 4px;
+      min-width: 0;
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    /* Idle three dots */
+    .idle-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .idle-dots span {
+      width: 3.5px;
+      height: 3.5px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+      transition: background 0.2s ease;
+    }
+    .pill-container:hover .idle-dots span {
+      background: #cbd5e1;
+    }
+
+    .kbd {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      letter-spacing: 0.2px;
+    }
+
+    .wave-bars {
+      display: none;
+      align-items: center;
+      gap: 2.5px;
+      height: 16px;
+    }
+    .wave-bar {
+      width: 2.5px;
+      height: 4px;
+      border-radius: 2px;
+      background: #38bdf8;
+      transition: height 0.08s ease;
+    }
+    .pill-container.listening .wave-bars { display: flex; }
+    .pill-container.listening .idle-dots { display: none; }
+    .pill-container.listening .kbd { display: none; }
+
+    .spinner {
+      display: none;
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(244, 114, 182, 0.3);
+      border-top-color: #f472b6;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .pill-container.processing .spinner { display: inline-block; }
+    .pill-container.processing .idle-dots { display: none; }
+    .pill-container.processing .kbd { display: none; }
+
+    .status-msg {
+      display: none;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .gear-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: color 0.15s ease, background 0.15s ease;
+      flex-shrink: 0;
+    }
+    .gear-btn:hover {
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.12);
+    }
+  </style>
+</head>
+<body>
+  <div class="pill-container" id="pill">
+    <button class="mic-btn" id="micBtn" title="Click or press hotkey to dictate">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+        <line x1="12" y1="19" x2="12" y2="22"></line>
+      </svg>
+    </button>
+
+    <div class="info-area" id="infoArea">
+      <div class="wave-bars" id="waveBars">
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+      </div>
+      <div class="spinner"></div>
+      <div class="idle-dots" id="idleDots">
+        <span></span><span></span><span></span>
+      </div>
+      <span class="status-msg" id="statusLabel">✓</span>
+      <span class="kbd" id="hotkeyBadge">Ctrl+Alt+V</span>
+    </div>
+
+    <button class="gear-btn" id="gearBtn" title="Open Settings">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    const pill = document.getElementById('pill');
+    const micBtn = document.getElementById('micBtn');
+    const gearBtn = document.getElementById('gearBtn');
+    const statusLabel = document.getElementById('statusLabel');
+    const idleDots = document.getElementById('idleDots');
+    const hotkeyBadge = document.getElementById('hotkeyBadge');
+    const bars = Array.from(document.querySelectorAll('#waveBars .wave-bar'));
+
+    let isListeningUI = false;
+    let resetTimer = null;
+
+    const vd = window.voiceDict || {
+      getHotkeyStatus: () => ({ activeHotkey: 'Ctrl+Shift+Space' }),
+      onHotkeyStatus: () => () => {},
+      toggle: () => console.log('[Pill] toggle clicked (preview)'),
+      openSettings: () => console.log('[Pill] openSettings (preview)'),
+      getPillPos: () => null,
+      setPillPos: () => {},
+      onState: () => () => {},
+    };
+
+    function formatKey(k) {
+      return (k || 'Control+Shift+V').replace(/CommandOrControl|Control/g, 'Ctrl');
+    }
+
+    function updateHotkeyDisplay(info) {
+      if (!info) return;
+      const shown = info.activeHotkey || info.requestedHotkey;
+      hotkeyBadge.textContent = shown ? formatKey(shown) : 'Mic';
+      if (info.conflict && info.activeHotkey) {
+        hotkeyBadge.title = `${formatKey(info.requestedHotkey)} was taken by another app; using ${formatKey(info.activeHotkey)}`;
+      }
+    }
+
+    try {
+      updateHotkeyDisplay(vd.getHotkeyStatus());
+    } catch (e) {}
+    if (typeof vd.onHotkeyStatus === 'function') {
+      vd.onHotkeyStatus(updateHotkeyDisplay);
+    }
+
+    micBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      vd.toggle();
+    });
+
+    gearBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      vd.openSettings();
+    });
+
+    pill.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      vd.openSettings();
+    });
+
+    // Smooth dragging on focusable:false window
+    let dragging = false, startMouseX = 0, startMouseY = 0, startWinX = 0, startWinY = 0;
+    pill.addEventListener('mousedown', (e) => {
+      if (e.target.closest('button')) return;
+      const pos = vd.getPillPos ? vd.getPillPos() : null;
+      if (!pos) return;
+      dragging = true;
+      startMouseX = e.screenX;
+      startMouseY = e.screenY;
+      startWinX = pos.x;
+      startWinY = pos.y;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const dx = Math.round(e.screenX - startMouseX);
+      const dy = Math.round(e.screenY - startMouseY);
+      if (typeof vd.setPillPos === 'function') {
+        vd.setPillPos(startWinX + dx, startWinY + dy);
+      }
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+
+    // Live audio level meter on waveform bars
+    const WEIGHTS = [0.55, 0.85, 1.0, 0.8, 0.5];
+    let idlePhase = 0;
+    window.addEventListener('vd-audio-level', (ev) => {
+      if (!isListeningUI) return;
+      const lvl = Math.max(0.12, ev.detail || 0);
+      idlePhase += 0.45;
+      bars.forEach((b, i) => {
+        const wave = 0.75 + 0.25 * Math.sin(idlePhase + i * 1.1);
+        const px = Math.round(3 + Math.min(13, lvl * 15 * WEIGHTS[i] * wave));
+        b.style.height = px + 'px';
+      });
+    });
+
+    if (typeof vd.onState === 'function') {
+      vd.onState(({ listening, processing, done, message }) => {
+        if (resetTimer) { clearTimeout(resetTimer); resetTimer = null; }
+        pill.className = 'pill-container';
+        isListeningUI = !!listening;
+
+        if (listening) {
+          pill.classList.add('listening');
+          idleDots.style.display = 'none';
+          hotkeyBadge.style.display = 'none';
+          statusLabel.style.display = 'none';
+        } else if (processing) {
+          pill.classList.add('processing');
+          idleDots.style.display = 'none';
+          hotkeyBadge.style.display = 'none';
+          statusLabel.style.display = 'inline-block';
+          statusLabel.textContent = '…';
+          statusLabel.style.color = '#f472b6';
+        } else if (done) {
+          pill.classList.add('done');
+          idleDots.style.display = 'none';
+          hotkeyBadge.style.display = 'none';
+          statusLabel.style.display = 'inline-block';
+          statusLabel.textContent = message && message.includes('No') ? '!' : '✓';
+          statusLabel.style.color = message && message.includes('No') ? '#fbbf24' : '#4ade80';
+          resetTimer = setTimeout(() => {
+            pill.className = 'pill-container';
+            idleDots.style.display = 'inline-flex';
+            hotkeyBadge.style.display = 'inline-block';
+            statusLabel.style.display = 'none';
+          }, 1200);
+        } else {
+          pill.className = 'pill-container';
+          idleDots.style.display = 'inline-flex';
+          hotkeyBadge.style.display = 'inline-block';
+          statusLabel.style.display = 'none';
+        }
+      });
+    }
+  </script>
+  <script src="renderer.js"></script>
+</body>
+</html>
