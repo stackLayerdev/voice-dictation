@@ -1,0 +1,46 @@
+{
+  "name": "voice-dictation-next",
+  "version": "1.0.0",
+  "description": "Next.js Windows 11 Voice Dictation & Dashboard App",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "export": "next build",
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "lucide-react": "^0.344.0",
+    "next": "^14.2.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.voicedictation.next",
+    "productName": "Voice Dictation",
+    "executableName": "voice-dictation-app",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "out/**/*",
+      "electron/**/*",
+      "public/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "electron/paste-helper.exe"
+    ],
+    "win": {
+      "icon": "public/icon.ico",
+      "target": "dir"
+    }
+  }
+}
