@@ -1,0 +1,8 @@
+﻿node_modules/
+desktop/node_modules/
+desktop/release/
+desktop/appui/node_modules/
+desktop/appui/.next/
+*.log
+run_log.txt
+desktop/paste-helper.exe
